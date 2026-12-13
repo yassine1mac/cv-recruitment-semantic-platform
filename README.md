@@ -1,145 +1,107 @@
-# 🎓 Plateforme de Recrutement Sémantique - LYMZ
+# Semantic Recruitment Platform
 
-> Projet Web Sémantique - BDIA3 
-> ENSA Tétouan - 2025/2026
+Candidate search built on an **OWL ontology** instead of keyword matching. CVs, skills, degrees, experience and job profiles are modelled as RDF; the API answers filtered searches and raw **SPARQL** queries over that graph, and a React interface lets a recruiter explore candidates, run queries and look at aggregate statistics.
 
-## 📋 Description
+*Team project for the Semantic Web course, BDIA3 (Big Data & AI), ENSA Tétouan, 2025/2026.*
 
-Plateforme intelligente de recrutement basée sur une ontologie OWL pour la modélisation de CV et la sélection automatisée de candidats.
 
-## ✨ Fonctionnalités
+## What it does
 
-- 🔍 **Recherche Intelligente** : Filtrage multi-critères (compétences, diplômes, expérience)
-- 💻 **Éditeur SPARQL Interactif** : Testez vos requêtes en temps réel
-- 📊 **Visualisations Graphiques** : Analyses visuelles des données
-- 🎯 **Sélection Automatique** : Règles logiques de matching
-- 🌐 **Interface Moderne** : React + Tailwind CSS
+- **Ontology-driven search**: filter candidates by profile, skills, minimum degree and years of experience; filters map to graph patterns, not string matching.
+- **Interactive SPARQL editor**: ten ready-made example queries plus free-form queries, executed live against the ontology, with JSON export of the results.
+- **Statistics & charts**: candidates per skill, profile breakdown, experience ranges and degree levels (Recharts).
+- **Sample data**: the bundled ontology contains 15 *fictional* candidates, 14 job profiles and 51 skills (technical and soft).
 
-## 🛠️ Technologies
 
-### Backend
-- **Python 3.11+**
-- **FastAPI** - Framework web moderne
-- **RDFLib** - Manipulation d'ontologies OWL
-- **Uvicorn** - Serveur ASGI
+## Architecture
 
-### Frontend
-- **React 18** - Framework JavaScript
-- **Vite** - Build tool
-- **Tailwind CSS** - Framework CSS
-- **Recharts** - Visualisations graphiques
-- **Axios** - Client HTTP
-- **Lucide React** - Icônes
-
-### Ontologie
-- **Protégé** - Éditeur d'ontologie
-- **OWL/Turtle** - Format de données
-- **SPARQL** - Langage de requêtes
-
-## 🚀 Installation
-
-### Prérequis
-- Python 3.11+
-- Node.js 18+
-- npm
-
-### Backend
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+```mermaid
+flowchart LR
+    UI["React + Vite UI<br/>search · SPARQL editor · charts"] -->|REST / JSON| API["FastAPI<br/>/api/*"]
+    API --> SVC["RDF service<br/>(RDFLib)"]
+    SVC --> ONTO[("cv_ontology.ttl<br/>OWL / Turtle")]
+    P["Protégé"] -. edits .-> ONTO
 ```
 
-### Frontend
+| Layer | Stack |
+|---|---|
+| Ontology | OWL in Turtle, authored with Protégé |
+| Backend | Python, FastAPI, RDFLib, Pydantic |
+| Frontend | React 19, Vite, Tailwind CSS, Recharts, Axios |
+
+### Ontology at a glance
+
+| Classes | Object properties |
+|---|---|
+| `Person`, `Skill` (`TechnicalSkill`, `SoftSkill`), `Degree`, `Experience`, `Profile` and its sub-profiles | `hasSkill`, `hasDegree`, `hasExperience`, `hasProfile` |
+
+## API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/candidates` | All candidates |
+| POST | `/api/candidates/search` | Filtered search (profile, skills, degree, experience) |
+| GET | `/api/candidates/{id}` | One candidate |
+| GET | `/api/skills` | Skills, grouped by type |
+| GET | `/api/profiles` | Job profiles |
+| GET | `/api/stats` | Aggregate statistics |
+| POST | `/api/sparql/execute` | Run a SPARQL query |
+| GET | `/api/sparql/examples` | Example queries |
+
+Interactive docs are served at `http://localhost:8000/docs`.
+
+## Getting started
+
+Requirements: **Python 3.11 – 3.13** and **Node.js 18+**.
+
+```bash
+git clone https://github.com/yassine1mac/cv-recruitment-semantic-platform.git
+cd cv-recruitment-semantic-platform
+```
+
+**Backend** (terminal 1)
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload       # http://localhost:8000
+```
+
+**Frontend** (terminal 2)
+
 ```bash
 cd frontend
 npm install
+npm run dev                         # http://localhost:5173
 ```
 
-## ▶️ Lancement
+The ontology path and namespace can be overridden with `ONTOLOGY_FILE` and `CV_NAMESPACE` (see `backend/app/config.py`).
 
-### Terminal 1 - Backend
-```bash
-cd backend
-source venv/bin/activate
-uvicorn app.main:app --reload
+## Project structure
+
+```
+backend/
+  app/
+    main.py               FastAPI app and CORS
+    config.py             ontology path and namespace
+    routes/candidates.py  REST and SPARQL endpoints
+    services/rdf_service.py  RDFLib graph loading and queries
+    models/schemas.py     Pydantic models
+  cv_ontology.ttl         the OWL ontology (sample data included)
+frontend/
+  src/App.jsx             search, filters, candidate cards
+  src/SPARQLEditor.jsx    SPARQL editor
+  src/Visualizations.jsx  charts
 ```
 
-Le backend sera accessible sur http://localhost:8000
+## Limitations
 
-### Terminal 2 - Frontend
-```bash
-cd frontend
-npm run dev
-```
+- The data set is small and fictional; it demonstrates the modelling, not ranking quality at scale.
+- Matching uses explicit rules and SPARQL patterns; there is no learned ranking or OWL reasoner in the loop.
+- CORS is open (`*`) and the SPARQL endpoint accepts arbitrary read queries: fine for a local demo, not for a public deployment.
 
-Le frontend sera accessible sur http://localhost:5173
+## Authors
 
-## 📁 Structure du Projet
-```
-cv-recruitment-platform/
-├── backend/
-│   ├── app/
-│   │   ├── main.py              # Application FastAPI
-│   │   ├── config.py            # Configuration
-│   │   ├── routes/
-│   │   │   └── candidates.py    # Endpoints API
-│   │   ├── services/
-│   │   │   └── rdf_service.py   # Service RDFLib
-│   │   └── models/
-│   │       └── schemas.py       # Modèles Pydantic
-│   ├── cv_ontology.ttl          # Ontologie OWL
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx              # Composant principal
-│   │   ├── SPARQLEditor.jsx     # Éditeur SPARQL
-│   │   └── Visualizations.jsx   # Graphiques
-│   └── package.json
-└── README.md
-```
-
-## 🎯 Ontologie
-
-### Classes Principales
-- **Person** : Candidat
-- **Skill** : Compétence (TechnicalSkill, SoftSkill)
-- **Degree** : Diplôme
-- **Experience** : Expérience professionnelle
-- **Profile** : Profil (DataScientist, Developer, etc.)
-
-### Propriétés
-- `hasSkill` : Relie une personne à ses compétences
-- `hasDegree` : Relie une personne à ses diplômes
-- `hasExperience` : Relie une personne à ses expériences
-- `hasProfile` : Relie une personne à son profil
-
-## 📊 API Endpoints
-
-### Candidats
-- `GET /api/candidates` - Liste tous les candidats
-- `POST /api/candidates/search` - Recherche avec filtres
-- `GET /api/candidates/{id}` - Détails d'un candidat
-
-### SPARQL
-- `POST /api/sparql/execute` - Exécuter une requête SPARQL
-- `GET /api/sparql/examples` - Exemples de requêtes
-
-### Statistiques
-- `GET /api/stats` - Statistiques globales
-- `GET /api/skills` - Liste des compétences
-- `GET /api/profiles` - Liste des profils
-
-## 👥 Équipe - Groupe LYMZ
-
-Projet réalisé dans le cadre du module **Ingénierie des Connaissances et Web Sémantique**.
-
-## 📄 Licence
-
-Projet académique - ENSA Tétouan © 2025-2026
-
-## 🙏 Remerciements
-
-- Pr. Nisrine EL AYAT - Encadrement du projet
-
+Built as a team project at ENSA Tétouan, including [Yassine Chmirrou](https://github.com/yassine1mac).
